@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mein Fußball-Radar</title>
+  <style>
+    :root {
+      --bg: #070d18;
+      --surface: rgba(15, 23, 42, 0.88);
+      --surface-2: rgba(24, 36, 62, 0.92);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --hansa: #0052a5;
+      --union: #d40000;
+      --wernigerode: #e6b800;
+      --rahnsdorf: #0077d6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% 10%, rgba(0, 82, 165, 0.28), transparent 60%),
+        radial-gradient(ellipse 70% 45% at 85% 15%, rgba(212, 0, 0, 0.22), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 50% 95%, rgba(16, 185, 129, 0.12), transparent 65%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 48px
+        );
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 56px;
+      min-height: 100vh;
+    }
+
+    header {
+      background:
+        linear-gradient(135deg, rgba(0, 82, 165, 0.35) 0%, rgba(10, 17, 32, 0.92) 48%, rgba(212, 0, 0, 0.28) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0052a5 0%, #38bdf8 50%, #d40000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      opacity: 0.9;
+    }
+
+    .btn-refresh {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+
+    .btn-refresh:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .btn-refresh:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .team-btn {
+      background: rgba(15, 23, 42, 0.82);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 7px 15px 7px 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .team-btn.all-btn { padding: 8px 18px; }
+
+    .team-btn:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .team-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #07101f;
+      border-color: #7dd3fc;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .team-btn.active[data-team="hansa"] {
+      background: linear-gradient(135deg, #0052a5, #0077d6);
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+
+    .team-btn.active[data-team="union"] {
+      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      color: #ffffff;
+      border-color: #f87171;
+    }
+
+    .team-btn.active[data-team="wernigerode"] {
+      background: linear-gradient(135deg, #ca8a04, #eab308);
+      color: #0f172a;
+      border-color: #fde047;
+    }
+
+    .team-btn.active[data-team="rahnsdorf"] {
+      background: linear-gradient(135deg, #0369a1, #0ea5e9);
+      color: #ffffff;
+      border-color: #7dd3fc;
+    }
+
+    .btn-crest {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .btn-crest svg { width: 100%; height: 100%; display: block; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 11px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .status-banner {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+
+    .badge-live { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-amateur { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-body { padding: 18px; }
+
+    .club-hero {
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .club-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 18px,
+        transparent 18px,
+        transparent 36px
+      );
+      pointer-events: none;
+    }
+
+    .club-hero-hansa { background: linear-gradient(125deg, #002b5c 0%, #0052a5 55%, #0a1f3d 100%); border-left: 5px solid #38bdf8; }
+    .club-hero-union { background: linear-gradient(125deg, #5c0000 0%, #b91c1c 55%, #2b0a0a 100%); border-left: 5px solid #facc15; }
+    .club-hero-wernigerode { background: linear-gradient(125deg, #1f1b05 0%, #713f12 52%, #ca8a04 100%); border-left: 5px solid #fde047; }
+    .club-hero-rahnsdorf { background: linear-gradient(125deg, #082f49 0%, #0369a1 55%, #0c4a6e 100%); border-left: 5px solid #38bdf8; }
+
+    .club-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .club-crest-lg {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    .club-crest-lg svg { width: 100%; height: 100%; display: block; }
+
+    .club-title-text h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .club-title-text .club-subtitle {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 2px;
+    }
+
+    .hero-right { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
+
+    .match-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .match-item {
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .match-item:hover {
+      border-color: var(--accent);
+      background: rgba(34, 52, 86, 0.96);
+      transform: translateY(-2px);
+    }
+
+    .match-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+    .match-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; font-size: 0.94rem; font-weight: 700; }
+    .match-home { text-align: right; }
+    .match-away { text-align: left; }
+
+    .match-score {
+      background: #070d18;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      min-width: 64px;
+      text-align: center;
+      color: #7dd3fc;
+    }
+
+    .match-hint { font-size: 0.72rem; color: #38bdf8; text-align: right; font-weight: 600; }
+    .highlight-team { color: #38bdf8; }
+
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
+    th, td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; }
+    th { background: rgba(15, 23, 42, 0.95); color: var(--muted); font-weight: 700; font-size: 0.76rem; text-transform: uppercase; }
+    tr.row-highlight { background: rgba(56, 189, 248, 0.18) !important; font-weight: 700; }
+    .num { text-align: center; }
+
+    .link-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .ext-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .empty-state { color: #cbd5e1; font-size: 0.88rem; padding: 8px 0; }
+    .hidden { display: none !important; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .modal-header-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; padding-right: 40px; }
+    .modal-scoreboard {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .modal-team-name { font-size: 1rem; font-weight: 800; }
+    .modal-score-main { font-size: 1.8rem; font-weight: 900; color: #7dd3fc; }
+    .modal-score-sub { font-size: 0.76rem; color: var(--muted); }
+    .modal-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .modal-section h3 { font-size: 0.85rem; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .goal-list { display: flex; flex-direction: column; gap: 8px; }
+    .goal-row {
+      background: rgba(24, 36, 62, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+    .goal-left { display: flex; align-items: center; gap: 10px; }
+    .goal-min { background: #070d18; color: #7dd3fc; font-weight: 800; font-size: 0.78rem; padding: 2px 8px; border-radius: 6px; }
+    .goal-score { font-weight: 800; }
+    .info-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+    }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .meta-item { background: rgba(24, 36, 62, 0.85); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 9px; padding: 10px 12px; font-size: 0.84rem; }
+    .meta-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">&#9917;</div>
+        <div>
+          <h1>Mein Fußball-Radar</h1>
+          <p>Hansa Rostock &middot; Union Berlin &middot; Einheit Wernigerode &middot; VSG Rahnsdorf</p>
+        </div>
+      </div>
+      <button class="btn-refresh" id="refreshBtn" onclick="loadAllData()">&#8635; Live-Daten aktualisieren</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="filter-bar" id="teamFilterBar">
+      <button class="team-btn all-btn active" data-team="all" onclick="selectTeam('all')">Alle Teams</button>
+      <button class="team-btn" data-team="hansa" onclick="selectTeam('hansa')">
+        <span class="btn-crest" data-crest="hansa"></span> F.C. Hansa Rostock
+      </button>
+      <button class="team-btn" data-team="union" onclick="selectTeam('union')">
+        <span class="btn-crest" data-crest="union"></span> 1. FC Union Berlin
+      </button>
+      <button class="team-btn" data-team="wernigerode" onclick="selectTeam('wernigerode')">
+        <span class="btn-crest" data-crest="wernigerode"></span> FC Einheit Wernigerode
+      </button>
+      <button class="team-btn" data-team="rahnsdorf" onclick="selectTeam('rahnsdorf')">
+        <span class="btn-crest" data-crest="rahnsdorf"></span> VSG Rahnsdorf 1949
+      </button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="matches" onclick="selectTab('matches')">Ergebnisse &amp; Spielplan</button>
+      <button class="tab-btn" data-tab="tables" onclick="selectTab('tables')">Tabellen</button>
+      <button class="tab-btn" data-tab="links" onclick="selectTab('links')">News &amp; Direktlinks</button>
+    </div>
+
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText">Bereit – Lade Live-Daten von OpenLigaDB...</span>
+      <span id="lastUpdated" style="font-size: 0.78rem;"></span>
+    </div>
+
+    <section id="tab-matches"></section>
+    <section id="tab-tables" class="hidden"></section>
+    <section id="tab-links" class="hidden"></section>
+  </main>
+
+  <div id="matchModalOverlay" class="modal-overlay hidden" onclick="handleOverlayClick(event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" onclick="closeMatchModal()" aria-label="Schließen">&times;</button>
+      <div id="matchModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const CRESTS = {
+      hansa: `<img src="./hansa.jpg" alt="F.C. Hansa Rostock" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid #fff;" onerror="this.outerHTML='<svg viewBox=\\'0 0 100 100\\'><circle cx=\\'50\\' cy=\\'50\\' r=\\'46\\' fill=\\'#0052a5\\'/><text x=\\'50\\' y=\\'58\\' text-anchor=\\'middle\\' font-size=\\'26\\' font-weight=\\'900\\' fill=\\'#fff\\'>FCH</text></svg>'" />`,
+      union: `<img src="./union.jpg" alt="1. FC Union Berlin" style="width:100%;height:100%;object-fit:cover;border-radius:8px;border:2px solid #fff;" onerror="this.outerHTML='<svg viewBox=\\'0 0 100 100\\'><rect width=\\'100\\' height=\\'100\\' rx=\\'12\\' fill=\\'#d40000\\'/><text x=\\'50\\' y=\\'58\\' text-anchor=\\'middle\\' font-size=\\'22\\' font-weight=\\'900\\' fill=\\'#fff\\'>FCU</text></svg>'" />`,
+      wernigerode: `<img src="./wernigerode.png" alt="FC Einheit Wernigerode" style="width:100%;height:100%;object-fit:contain;border-radius:8px;background:#000;" onerror="this.outerHTML='<svg viewBox=\\'0 0 100 100\\'><rect width=\\'100\\' height=\\'100\\' rx=\\'12\\' fill=\\'#18181b\\'/><text x=\\'50\\' y=\\'58\\' text-anchor=\\'middle\\' font-size=\\'20\\' font-weight=\\'900\\' fill=\\'#facc15\\'>FCEW</text></svg>'" />`,
+      rahnsdorf: `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 14 H80 V52 C80 74 50 88 50 88 C50 88 20 74 20 52 Z" fill="#0369a1" stroke="#ffffff" stroke-width="5"/>
+          <circle cx="50" cy="48" r="18" fill="none" stroke="#7dd3fc" stroke-width="2.5"/>
+          <text x="50" y="32" text-anchor="middle" font-size="11" font-weight="900" fill="#ffffff" font-family="Arial,sans-serif">VSG</text>
+          <text x="50" y="54" text-anchor="middle" font-size="15" font-weight="900" fill="#ffffff" font-family="Arial,sans-serif">1949</text>
+          <text x="50" y="74" text-anchor="middle" font-size="9" font-weight="800" fill="#bae6fd" font-family="Arial,sans-serif">RAHNSDORF</text>
+        </svg>`
+    };
+
+    const TEAM_ORDER = ['hansa', 'union', 'wernigerode', 'rahnsdorf'];
+
+    const TEAMS = {
+      hansa: {
+        id: 'hansa',
+        name: 'F.C. Hansa Rostock',
+        leagueLabel: '3. Liga',
+        stadium: 'Ostseestadion',
+        leagueShortcut: 'bl3',
+        keywords: ['hansa rostock', 'hansa'],
+        heroClass: 'club-hero-hansa',
+        isPro: true,
+        links: [
+          { label: 'Hansa Rostock – Offizielle News', url: 'https://www.fc-hansa.de/news.html' },
+          { label: 'kicker – Hansa Rostock', url: 'https://www.kicker.de/hansa-rostock/info' }
+        ]
+      },
+      union: {
+        id: 'union',
+        name: '1. FC Union Berlin',
+        leagueLabel: '1. Bundesliga',
+        stadium: 'Alte Försterei',
+        leagueShortcut: 'bl1',
+        keywords: ['union berlin', '1. fc union'],
+        heroClass: 'club-hero-union',
+        isPro: true,
+        links: [
+          { label: 'Union Berlin – Offizielle News', url: 'https://www.fc-union-berlin.de/de/union-live/news/' },
+          { label: 'kicker – Union Berlin', url: 'https://www.kicker.de/1-fc-union-berlin/info' }
+        ]
+      },
+      wernigerode: {
+        id: 'wernigerode',
+        name: 'FC Einheit Wernigerode',
+        leagueLabel: 'Oberliga (Amateurfußball)',
+        stadium: 'Sportplatz Mannsberg',
+        heroClass: 'club-hero-wernigerode',
+        isPro: false,
+        note: 'Für die Oberliga gibt es keine freie Live-API. Nutze die Direktlinks für Ergebnisse und Tabelle.',
+        links: [
+          { label: 'FUSSBALL.DE – Einheit Wernigerode', url: 'https://www.fussball.de/suche/-/text/Einheit+Wernigerode' },
+          { label: 'FuPa – FC Einheit Wernigerode', url: 'https://www.fupa.net/club/fc-einheit-wernigerode' }
+        ]
+      },
+      rahnsdorf: {
+        id: 'rahnsdorf',
+        name: 'VSG Rahnsdorf 1949',
+        leagueLabel: 'Berliner Amateurfußball',
+        stadium: 'Sportplatz Fürstenwalder Allee',
+        heroClass: 'club-hero-rahnsdorf',
+        isPro: false,
+        note: 'Für den Berliner Amateurfußball gibt es keine freie Live-API. Über die Links geht es direkt zu Ergebnissen und Tabellen.',
+        links: [
+          { label: 'FUSSBALL.DE – VSG Rahnsdorf', url: 'https://www.fussball.de/suche/-/text/VSG+Rahnsdorf' },
+          { label: 'FuPa – VSG Rahnsdorf', url: 'https://www.fupa.net/club/vsg-rahnsdorf' }
+        ]
+      }
+    };
+
+    const state = {
+      selectedTeam: 'all',
+      selectedTab: 'matches',
+      data: {
+        hansa: { status: 'loading', season: null, table: [], matches: [], error: null },
+        union: { status: 'loading', season: null, table: [], matches: [], error: null }
+      }
+    };
+
+    const matchIndex = {};
+
+    function initCrestButtons() {
+      document.querySelectorAll('.btn-crest[data-crest]').forEach(el => {
+        const key = el.dataset.crest;
+        if (CRESTS[key]) el.innerHTML = CRESTS[key];
+      });
+    }
+
+    function matchesTeamKeyword(text, keywords) {
+      const lower = (text || '').toLowerCase();
+      return keywords.some(k => lower.includes(k));
+    }
+
+    async function fetchJson(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function loadLeagueForTeam(teamKey) {
+      const cfg = TEAMS[teamKey];
+      const seasonsToTry = [2026, 2025];
+      state.data[teamKey] = { status: 'loading', season: null, table: [], matches: [], error: null };
+
+      for (const season of seasonsToTry) {
+        try {
+          const [table, allMatches] = await Promise.all([
+            fetchJson(`https://api.openligadb.de/getbltable/${cfg.leagueShortcut}/${season}`),
+            fetchJson(`https://api.openligadb.de/getmatchdata/${cfg.leagueShortcut}/${season}`)
+          ]);
+
+          if (Array.isArray(table) && table.length > 0 && Array.isArray(allMatches)) {
+            const teamMatches = allMatches.filter(m =>
+              matchesTeamKeyword(m.team1?.teamName, cfg.keywords) ||
+              matchesTeamKeyword(m.team2?.teamName, cfg.keywords)
+            );
+            teamMatches.forEach(m => {
+              if (m.matchID) matchIndex[m.matchID] = { match: m, teamKey };
+            });
+            state.data[teamKey] = { status: 'ok', season, table, matches: teamMatches, error: null };
+            return;
+          }
+        } catch (err) {
+          state.data[teamKey].error = err.message;
+        }
+      }
+
+      state.data[teamKey].status = 'error';
+      if (!state.data[teamKey].error) state.data[teamKey].error = 'Keine Daten von OpenLigaDB erhalten.';
+    }
+
+    async function loadAllData() {
+      const btn = document.getElementById('refreshBtn');
+      const statusText = document.getElementById('statusText');
+      const lastUpdated = document.getElementById('lastUpdated');
+
+      btn.disabled = true;
+      statusText.textContent = 'Lade aktuelle Daten von OpenLigaDB (3. Liga & Bundesliga)...';
+
+      await Promise.all([loadLeagueForTeam('hansa'), loadLeagueForTeam('union')]);
+
+      const okCount = ['hansa', 'union'].filter(k => state.data[k].status === 'ok').length;
+      statusText.innerHTML = okCount === 2
+        ? '&#9989; Live-Daten geladen – tippe auf ein Spiel für Torschützen &amp; Details.'
+        : '&#9888; Live-Daten teilweise oder aktuell nicht erreichbar.';
+
+      const now = new Date();
+      lastUpdated.textContent = 'Stand: ' + now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+      btn.disabled = false;
+      render();
+    }
+
+    function selectTeam(teamId) {
+      state.selectedTeam = teamId;
+      document.querySelectorAll('.team-btn').forEach(b => b.classList.toggle('active', b.dataset.team === teamId));
+      render();
+    }
+
+    function selectTab(tabId) {
+      state.selectedTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.getElementById('tab-matches').classList.toggle('hidden', tabId !== 'matches');
+      document.getElementById('tab-tables').classList.toggle('hidden', tabId !== 'tables');
+      document.getElementById('tab-links').classList.toggle('hidden', tabId !== 'links');
+      render();
+    }
+
+    function getVisibleTeams() {
+      return state.selectedTeam === 'all' ? TEAM_ORDER : [state.selectedTeam];
+    }
+
+    function buildClubHero(cfg, badgeHtml) {
+      return `
+        <div class="club-hero ${cfg.heroClass}">
+          <div class="club-identity">
+            <div class="club-crest-lg">${CRESTS[cfg.id]}</div>
+            <div class="club-title-text">
+              <h2>${cfg.name}</h2>
+              <div class="club-subtitle">${cfg.leagueLabel} &middot; ${cfg.stadium}</div>
+            </div>
+          </div>
+          <div class="hero-right">${badgeHtml}</div>
+        </div>
+      `;
+    }
+
+    function formatMatchDate(iso) {
+      if (!iso) return 'Termin offen';
+      return new Date(iso).toLocaleString('de-DE', {
+        weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function getScoreText(match) {
+      if (!match.matchResults || match.matchResults.length === 0) return 'vs';
+      const finalRes = match.matchResults.find(r => r.resultTypeID === 2) || match.matchResults[match.matchResults.length - 1];
+      return `${finalRes.pointsTeam1} : ${finalRes.pointsTeam2}`;
+    }
+
+    function openMatchModal(matchId) {
+      const entry = matchIndex[matchId];
+      if (!entry) return;
+      const m = entry.match;
+      const cfg = TEAMS[entry.teamKey];
+      const overlay = document.getElementById('matchModalOverlay');
+      const body = document.getElementById('matchModalBody');
+      const t1 = m.team1?.teamName || 'Heim';
+      const t2 = m.team2?.teamName || 'Gast';
+      const goals = Array.isArray(m.goals) ? [...m.goals].sort((a, b) => (a.matchMinute || 0) - (b.matchMinute || 0)) : [];
+
+      const goalsHtml = goals.length
+        ? `<div class="goal-list">` + goals.map(g => `
+            <div class="goal-row">
+              <div class="goal-left">
+                <span class="goal-min">${g.matchMinute ? g.matchMinute + "'" : '?'}</span>
+                <span><strong>${g.goalGetterName || 'Unbekannt'}</strong></span>
+              </div>
+              <span class="goal-score">${g.scoreTeam1} : ${g.scoreTeam2}</span>
+            </div>
+          `).join('') + `</div>`
+        : `<p class="empty-state">Keine Tore oder Torschützen hinterlegt.</p>`;
+
+      body.innerHTML = `
+        <div class="modal-header-meta" id="modalTitle">${cfg.leagueLabel} &middot; ${formatMatchDate(m.matchDateTime)}</div>
+        <div class="modal-scoreboard">
+          <div class="modal-team-name">${m.team1?.shortName || t1}</div>
+          <div class="modal-score-box">
+            <div class="modal-score-main">${getScoreText(m)}</div>
+            <div class="modal-score-sub">${m.matchIsFinished ? 'Endstand' : 'Geplant'}</div>
+          </div>
+          <div class="modal-team-name">${m.team2?.shortName || t2}</div>
+        </div>
+        <div class="modal-section"><h3>&#9917; Tore &amp; Torschützen</h3>${goalsHtml}</div>
+        <div class="modal-section">
+          <h3>&#128101; Aufstellungen &amp; Wechsel</h3>
+          <div class="info-box">OpenLigaDB liefert keine Aufstellungen oder Wechsel – nutze für Details die Direktlinks.</div>
+          <div class="link-buttons">
+            <a class="ext-btn" href="https://www.kicker.de/suche?suchbegriff=${encodeURIComponent(t1 + ' ' + t2)}" target="_blank" rel="noopener noreferrer">kicker &#8599;</a>
+          </div>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMatchModal() {
+      document.getElementById('matchModalOverlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target.id === 'matchModalOverlay') closeMatchModal();
+    }
+
+    function renderMatches() {
+      const container = document.getElementById('tab-matches');
+      let html = '';
+      for (const id of getVisibleTeams()) {
+        const cfg = TEAMS[id];
+        if (!cfg.isPro) {
+          html += `<div class="card">${buildClubHero(cfg, '<span class="badge badge-amateur">Amateurfußball</span>')}<div class="card-body"><p class="empty-state">${cfg.note}</p><div class="link-buttons">${cfg.links.map(l => `<a class="ext-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} &#8599;</a>`).join('')}</div></div></div>`;
+          continue;
+        }
+        const d = state.data[id];
+        if (d.status !== 'ok') {
+          html += `<div class="card">${buildClubHero(cfg, '<span class="badge badge-error">API-Status</span>')}<div class="card-body"><p class="empty-state">${d.error || 'Lädt...'}</p></div></div>`;
+          continue;
+        }
+        const finished = d.matches.filter(m => m.matchIsFinished).sort((a, b) => new Date(b.matchDateTime) - new Date(a.matchDateTime)).slice(0, 5);
+        const upcoming = d.matches.filter(m => !m.matchIsFinished).sort((a, b) => new Date(a.matchDateTime) - new Date(b.matchDateTime)).slice(0, 5);
+        const renderMatchItem = m => `
+          <div class="match-item" onclick="openMatchModal(${m.matchID})">
+            <div class="match-meta"><span>${formatMatchDate(m.matchDateTime)}</span><span>${m.matchIsFinished ? 'Beendet' : 'Geplant'}</span></div>
+            <div class="match-teams">
+              <div class="match-home ${matchesTeamKeyword(m.team1?.teamName, cfg.keywords) ? 'highlight-team' : ''}">${m.team1?.shortName || m.team1?.teamName || ''}</div>
+              <div class="match-score">${getScoreText(m)}</div>
+              <div class="match-away ${matchesTeamKeyword(m.team2?.teamName, cfg.keywords) ? 'highlight-team' : ''}">${m.team2?.shortName || m.team2?.teamName || ''}</div>
+            </div>
+            <div class="match-hint">Details anzeigen &#8250;</div>
+          </div>
+        `;
+        html += `<div class="card">${buildClubHero(cfg, `<span class="badge badge-live">Live API &middot; ${d.season}</span>`)}<div class="card-body"><div class="grid"><div><div class="match-list">${finished.map(renderMatchItem).join('') || '<p class="empty-state">Keine Ergebnisse.</p>'}</div></div><div><div class="match-list">${upcoming.map(renderMatchItem).join('') || '<p class="empty-state">Keine Spiele.</p>'}</div></div></div></div></div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderTables() {
+      const container = document.getElementById('tab-tables');
+      let html = '';
+      for (const id of getVisibleTeams()) {
+        const cfg = TEAMS[id];
+        const d = state.data[id];
+        if (!cfg.isPro || d?.status !== 'ok') {
+          html += `<div class="card">${buildClubHero(cfg, '<span class="badge badge-amateur">Direktlinks</span>')}<div class="card-body"><p class="empty-state">${cfg.note || 'Tabelle nicht über API verfügbar.'}</p></div></div>`;
+          continue;
+        }
+        const rows = d.table.map((row, idx) => `
+          <tr class="${matchesTeamKeyword(row.teamName, cfg.keywords) ? 'row-highlight' : ''}">
+            <td class="num">${idx + 1}</td>
+            <td>${row.shortName || row.teamName}</td>
+            <td class="num">${row.matches}</td>
+            <td class="num">${row.won}-${row.draw}-${row.lost}</td>
+            <td class="num">${row.goals}:${row.opponentGoals}</td>
+            <td class="num">${row.goalDiff}</td>
+            <td class="num"><strong>${row.points}</strong></td>
+          </tr>
+        `).join('');
+        html += `<div class="card">${buildClubHero(cfg, `<span class="badge badge-live">${d.season}</span>`)}<div class="card-body"><div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Verein</th><th class="num">Sp</th><th class="num">S-U-N</th><th class="num">Tore</th><th class="num">Diff</th><th class="num">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderLinks() {
+      const container = document.getElementById('tab-links');
+      container.innerHTML = '<div class="grid">' + getVisibleTeams().map(id => {
+        const cfg = TEAMS[id];
+        return `<div class="card">${buildClubHero(cfg, `<span class="badge ${cfg.isPro ? 'badge-live' : 'badge-amateur'}">${cfg.isPro ? 'Live' : 'Amateur'}</span>`)}<div class="card-body"><div class="link-buttons" style="flex-direction:column;">${cfg.links.map(l => `<a class="ext-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} &#8599;</a>`).join('')}</div></div></div>`;
+      }).join('') + '</div>';
+    }
+
+    function render() {
+      renderMatches();
+      renderTables();
+      renderLinks();
+    }
+
+    initCrestButtons();
+    loadAllData();
+  </script>
+</body>
+</html>
